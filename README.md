@@ -388,7 +388,7 @@ sudo reboot
 
 * **Sway Virtual Machine Viewer Rescaling (Partially Resolved)**:  
   When running the Sway session inside a virtual machine (e.g., `virt-manager` / QEMU with SPICE):
-  * **Window Rescaling**: The fixed `1080p` output pin is removed, so the session adopts the viewer window's size **at VM start**. Live resize does not propagate: without virtio-gpu `blob` the guest reads the mode only at display-pipeline start, so later window resizes are ignored. 🔧 **Enable live resize hypervisor-side**: add `blob='true'` to the virtio `<model>` in the domain XML (QEMU ≥ 6.1); a `<resolution x='1920' y='1080'/>` subelement additionally pins the boot mode against the 1024×768 fallback.
+  * **Window Rescaling**: The session boots at a fixed `3440x1440` output pin (ultrawide VM standard). The virtio-gpu EDID advertises no ultrawide modes, so the boot mode must come from the hypervisor: add a `<resolution x='3440' y='1440'/>` subelement to the virtio `<model>` in the domain XML (libvirt ≥ 5.9.0). Live resize still does not propagate — the guest reads the mode only at display-pipeline start — unless the model also carries `blob='on'` (libvirt ≥ 9.2.0, QEMU ≥ 6.1), which enables true dynamic scanout.
   * **Host-to-VM Clipboard Sharing (Resolved & Verified)**: Bidirectional copy-paste between host and guest operates out of the box via the integrated `sway-spice-clipboard-bridge` service and `spice-vdagent -x`.  
 
 > 📌 **Project Roadmap**: For upcoming feature additions, tool expansions, and installer improvements, check [TODO.md](TODO.md).

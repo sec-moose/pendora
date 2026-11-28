@@ -7,9 +7,10 @@ Tracking upcoming features, tool expansions, bugfixes, and environment enhanceme
 ## 🐛 Bugfixes & Active Investigations
 
 - [x] **Sway VM Display Auto-Rescaling**:
-  - Resolved (investigation): with the `output * resolution 1920x1080` pin in `sway/.config/sway/config` commented out, Sway adopts the QEMU/SPICE viewer window size at session start (virtio-gpu). History: the first attempt (`7a77b8c`) was reverted to fixed 1080p (`a73643d`) over the 1024×768 fallback this unpins.
+  - Resolved (investigation): Sway adopts the QEMU/SPICE viewer window size at session start (virtio-gpu); the `output * resolution` pin in `sway/.config/sway/config` (now `3440x1440`) forces a deterministic boot mode instead. History: the first attempt (`7a77b8c`) was reverted to fixed 1080p (`a73643d`) over the 1024×768 fallback this unpins; the 1080p pin was later re-established as the VM standard and raised to 3440×1440.
   - Limitation (by design of virtio-gpu without blob): live resize does NOT propagate — the guest reads the mode only at display-pipeline start, so later host window resizes are ignored.
-  - Follow-up (hypervisor-side): enable `blob='true'` on the virtio video model (QEMU ≥ 6.1) for true dynamic scanout; a `<resolution x='1920' y='1080'/>` subelement additionally pins the boot mode to counter the 1024×768 fallback. Guest config stays unpinned.
+  - Boot mode (hypervisor-side, required for ultrawide): the virtio-gpu EDID advertises no ultrawide modes, so the pin needs `<resolution x='3440' y='1440'/>` on the virtio `<model>` in the domain XML (libvirt ≥ 5.9.0) to make 3440×1440 deterministic.
+  - Live resize (hypervisor-side, optional): enable `blob='on'` on the virtio video model (libvirt ≥ 9.2.0, QEMU ≥ 6.1) for true dynamic scanout.
 - [x] **SPICE Clipboard Bridge & User-Session De-duplication**:
   - Resolved: `sway/.config/sway/config` no longer `exec`s the bridge; the systemd user unit is the single lifecycle mechanism, enabled bus-free via `sway-session.target.wants` at install time (headless-safe) and started by `sway-session.target` on login. The script-level `flock` singleton remains as a belt-and-suspenders guard.
 

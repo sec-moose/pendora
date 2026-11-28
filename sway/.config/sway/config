@@ -11,12 +11,14 @@ exec systemctl --user start sway-session.target
 exec /usr/libexec/xdg-desktop-portal-wlr -r
 exec sleep 1 && /usr/libexec/xdg-desktop-portal-gtk
 
-# Resolution pinned to 1920x1080 as the Pendora VM standard. Live resize
-# still does NOT propagate: without virtio-gpu blob the guest only reads
-# the mode at startup, so later host window resizes are ignored. Enable
-# blob='true' on the virtio video model hypervisor-side for true dynamic
-# scanout. See TODO.md "Sway VM Display Auto-Rescaling".
-output * resolution 1920x1080 position 0,0 scale 1
+# Resolution pinned to 3440x1440 (ultrawide) as the Pendora VM standard.
+# Requires hypervisor-side support: the virtio-gpu EDID advertises no
+# ultrawide modes, so set <resolution x='3440' y='1440'/> on the video
+# <model> in the domain XML for a deterministic boot mode. Adding
+# blob='on' to the model (libvirt >= 9.2, QEMU >= 6.1) additionally
+# enables live resize, which otherwise never propagates to the guest.
+# See TODO.md "Sway VM Display Auto-Rescaling".
+output * resolution 3440x1440 position 0,0 scale 1
 output * bg /usr/share/backgrounds/pendora/wallpaper.svg fill
 
 #------------------
