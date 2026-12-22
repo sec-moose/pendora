@@ -307,7 +307,7 @@ install_community() {
                             sudo unzip -o "$tmp" -d "$zdest" >/dev/null
                             case "$name" in
                                 ghidra)
-                                    sudo ln -sf "$zdest"/ghidra_*/support/ghidraRun /usr/local/bin/ghidra
+                                    sudo ln -sf "$zdest"/ghidra_*/ghidraRun /usr/local/bin/ghidra
                                     sudo ln -sf "$zdest"/ghidra_*/support/analyzeHeadless /usr/local/bin/analyzeHeadless
                                     ;;
                                 jadx)
