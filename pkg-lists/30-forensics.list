@@ -47,7 +47,6 @@ python3-capstone            # Multi-arch disassembly framework bindings
 python3-unicorn             # CPU emulation framework bindings (x86, ARM, ...)
 yara                        # Pattern-rule classification of files and memory
 python3-yara                # YARA Python bindings for scripted sweeps
-java-25-openjdk-devel       # JDK 25: required by Ghidra 12.2 (community tier); runs jadx/apktool/cfr
 
 # --- Maldoc, Metadata & Artifacts ---
 python3-oletools            # olevba/oleid VBA macro extraction and analysis
