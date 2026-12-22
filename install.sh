@@ -68,7 +68,7 @@ ${BOLD}Options:${NC}
   -h, --help               Show this help message and exit
   -l, --list               Display available categories and package counts
   -d, --dry-run            Simulate execution; print commands without installing
-      --community          Opt-in community tier from community-lists/ (currently: zsteg, Ghidra); NEVER triggered by --basic/--sway/--server/--all
+      --community          Opt-in community tier from community-lists/ (currently: zsteg); NEVER triggered by --basic/--sway/--server/--all
   -y, --yes                Pass -y to dnf / assume yes for prompts
   -c, --category <name>    Install specific category (e.g. -c 10-networking -c 30-forensics)
   -f, --file <file>        Install packages from a specific file
@@ -306,10 +306,6 @@ install_community() {
                             sudo mkdir -p "$zdest"
                             sudo unzip -o "$tmp" -d "$zdest" >/dev/null
                             case "$name" in
-                                ghidra)
-                                    sudo ln -sf "$zdest"/ghidra_*/ghidraRun /usr/local/bin/ghidra
-                                    sudo ln -sf "$zdest"/ghidra_*/support/analyzeHeadless /usr/local/bin/analyzeHeadless
-                                    ;;
                                 jadx)
                                     sudo ln -sf "$zdest"/bin/jadx /usr/local/bin/jadx
                                     sudo ln -sf "$zdest"/bin/jadx-gui /usr/local/bin/jadx-gui

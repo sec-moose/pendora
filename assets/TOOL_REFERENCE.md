@@ -77,7 +77,6 @@ A quick-reference summary for every tool category, standalone suite, and contain
 | Tool | Common Command / Startup | Use Case |
 |---|---|---|
 | **zsteg** | `zsteg image.png` | LSB stego sweep across channels/bit orders/compression (rubygem) |
-| **Ghidra** | `ghidra` *(GUI)* or `analyzeHeadless` | NSA RE suite: decompiler, headless analysis, PyGhidra; pinned release asset + sha256 verified. Needs JDK 25 (`java-25-openjdk-devel`, in `30-forensics.list`) |
 
 ---
 

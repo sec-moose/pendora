@@ -18,7 +18,7 @@
 [![Repo Size](https://img.shields.io/github/repo-size/sec-moose/pendora?style=flat-square)](https://github.com/sec-moose/pendora)
 
 > 🚀 **Project Status: Beta Stage**  
-> Pendora has officially advanced to **Beta**. Core deployment profiles (Basic GNOME Pentest, Sway Dynamic Desktop, and Full End-to-End Installation) have been verified on Fedora Workstation VMs. **New in v0.4.0-beta — Server Minimal two-phase install**: `./install.sh --server` provisions a bootable Sway + Noctalia desktop with the greetd display manager on headless Fedora Server bases (phase 2: `./install.sh --all` for the pentest toolkit); currently dry-run verified, live validation in progress. **New in v0.6.0-beta — Forensics/RE expansion & opt-in community tier**: 22 forensics/RE packages in `pkg-lists/30-forensics.list` plus `./install.sh --community` (opt-in, sha256-verified upstream installs: zsteg, Ghidra — see [Usage Instructions → 8](#8-community-opt-in-tier---community---new)). Continuous testing is actively underway to further test tools, upstream suites, container interactions, and virtualization environments.
+> Pendora has officially advanced to **Beta**. Core deployment profiles (Basic GNOME Pentest, Sway Dynamic Desktop, and Full End-to-End Installation) have been verified on Fedora Workstation VMs. **New in v0.4.0-beta — Server Minimal two-phase install**: `./install.sh --server` provisions a bootable Sway + Noctalia desktop with the greetd display manager on headless Fedora Server bases (phase 2: `./install.sh --all` for the pentest toolkit); currently dry-run verified, live validation in progress. **New in v0.6.0-beta — Forensics/RE expansion & opt-in community tier**: 22 forensics/RE packages in `pkg-lists/30-forensics.list` plus `./install.sh --community` (opt-in tier for non-Fedora tools, sha256-verified manifest installs — see [Usage Instructions → 8](#8-community-opt-in-tier---community---new)). Continuous testing is actively underway to further test tools, upstream suites, container interactions, and virtualization environments.
 
 > ⚠️ **Disclaimer & Notice**  
 > * **AI-Assisted Development**: Artificial intelligence (AI) has been utilized for parts of this project, including code generation, deployment scripts, configuration templates, and documentation.  
@@ -180,7 +180,7 @@ pendora/
 ├── pipx-lists/                 # Isolated Python tool lists
 │   └── pipx-tools.list         # netexec (git), impacket, certipy-ad, bloodhound-ce, updog, etc.
 ├── community-lists/            # OPT-IN community tier (only with --community)
-│   └── forensics-community.list # zsteg (rubygem), Ghidra 12.2 (zip + pinned sha256)
+│   └── forensics-community.list # zsteg (rubygem); typed lines for future zip/jar/binary additions
 ├── upstreams/                  # Standalone third-party installers
 │   ├── install-upstreams.sh    # Metasploit, Burp, SecLists, Evil-WinRM, ZAP, Font, RustScan, Naabu, Kerbrute, Portainer, SysReptor, BloodHound, Dev Tunnels, Responder
 │   └── README.md
@@ -384,7 +384,7 @@ Installs every line of every `community-lists/*.list` — tools that are **not p
 ./install.sh --community --dry-run  # preview the plan
 ```
 
-Currently: `gem:zsteg` (LSB stego sweep) and `zip:ghidra` 12.2 (release asset downloaded over HTTPS and verified against the pinned sha256 before extraction; symlinked `ghidra` / `analyzeHeadless` into `/usr/local/bin`). Ghidra needs `java-25-openjdk-devel` from `pkg-lists/30-forensics.list` — run a DNF profile first, or install the JDK manually. `binary:`/`jar:`/`zip:` manifest lines must carry a sha256; an unfilled or `pin-at-exec` entry is a hard error — Pendora never installs unverified payloads.
+Currently: `gem:zsteg` (LSB stego sweep). `binary:`/`jar:`/`zip:` lines must carry a sha256; an unfilled or `pin-at-exec` entry is a hard error — Pendora never installs unverified payloads. Archives extract under `/opt/<name>_<hash8>` with launchers symlinked into `/usr/local/bin` per the tool's symlink map in `install_community()`.
 
 `--community` is **never** triggered by `--basic`, `--sway`, `--server`, or `--all`; it is standalone by design (`community-lists/` sits outside the `pkg-lists/` glob).
 
