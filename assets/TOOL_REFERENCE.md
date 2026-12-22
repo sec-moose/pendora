@@ -56,6 +56,28 @@ A quick-reference summary for every tool category, standalone suite, and contain
 | **ExifTool** | `exiftool image.jpg` | Inspect and extract file metadata |
 | **TestDisk** | `sudo testdisk` or `sudo photorec` | Partition repair and deleted file recovery |
 | **Hexedit** | `hexedit binary_file` | Direct hexadecimal editor |
+| **Steghide** | `steghide embed -cf cover.jpg -ef secret.txt` / `steghide extract -sf stego.jpg` | Passphrase stego embed/extract (BMP/JPEG/WAV/AU) |
+| **Pngcheck** | `pngcheck -v image.png` / `pngsplit image.png` | PNG chunk validation & raw chunk splitting (Fedora-only `pngcheck-extras`) |
+| **TiMidity++** | `timidity song.mid -Ow -o out.wav` | MIDI → WAV renderer for audio-encoded payloads |
+| **Sox** | `play -t raw -r 44100 -e unsigned -b 8 data.raw` | Raw-PCM play/convert (audition pixel arrays as audio) |
+| **rsvg-convert** | `rsvg-convert -o out.png in.svg` | SVG → PNG rendering (`librsvg2-tools`) |
+| **Rizin** | `rizin -d ./binary` (then `aaa` -> `pdf @main`) | radare2 fork with saner CLI & scripting |
+| **Cutter** | `cutter ./binary` *(GUI)* | Qt GUI for rizin with decompiler plug point |
+| **Checksec** | `checksec --file=./binary` | NX/RELRO/canary/PIE mitigation table per binary |
+| **ImHex** | `imhex` *(GUI)* | Pattern-language hex editor for structured formats |
+| **YARA** | `yara rules.yar sample.bin` | Pattern-rule classification of files & memory (`python3-yara` for scripting) |
+| **olevba** | `olevba suspicious.docm` | VBA macro extraction & analysis (`python3-oletools`) |
+| **qpdf** | `qpdf --qdf --object-streams=disable in.pdf out.pdf` | PDF structural inspect/decrypt/normalize |
+| **Mat2** | `mat2 -s file.docx` | Metadata scrubber & inspector |
+| **ewfmount** | `sudo ewfmount evidence.E01 /mnt/ewf` | E01 evidence-image mounting (`ewftools`) |
+| **qemu-nbd** | `sudo qemu-nbd -r -c /dev/nbd0 image.dd` | Read-only dd/qcow2 evidence-image mounts |
+
+### 4.1 Community Opt-in (`--community`, `community-lists/`) — never installed by base profiles
+
+| Tool | Common Command / Startup | Use Case |
+|---|---|---|
+| **zsteg** | `zsteg image.png` | LSB stego sweep across channels/bit orders/compression (rubygem) |
+| **Ghidra** | `ghidra` *(GUI)* or `analyzeHeadless` | NSA RE suite: decompiler, headless analysis, PyGhidra; pinned release asset + sha256 verified. Needs JDK 25 (`java-25-openjdk-devel`, in `30-forensics.list`) |
 
 ---
 

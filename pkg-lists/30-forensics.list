@@ -27,3 +27,31 @@ testdisk                    # Powerful data recovery tool to recover lost partit
 dcfldd                      # Enhanced dd clone with hashing, wiping, and forensic status output
 dc3dd                       # DoD cyber crime center dd patch for digital forensics evidence acquisition
 extundelete                 # File recovery utility for ext3 and ext4 partition filesystems
+
+# --- Steganography & Media Triage ---
+steghide                    # Classic passphrase stego embed/extract (BMP/JPEG/WAV/AU)
+pngcheck                    # PNG chunk-structure validator (also JNG/MNG)
+pngcheck-extras             # pngsplit: split a PNG into its raw chunks (Fedora-only subpackage)
+timidity++                  # MIDI to WAV renderer for audio-encoded payloads
+sox                         # Raw-PCM play/convert (audition pixel arrays as audio)
+librsvg2-tools              # rsvg-convert: SVG to PNG rendering
+python3-numpy               # Array math for image decode/XOR scripts
+python3-pillow              # Image decode/re-encode for LSB/palette stego scripts
+
+# --- RE & Binary Analysis (extends the disassembly section above) ---
+rizin                       # radare2 fork with saner CLI and scripting
+cutter-re                   # Qt GUI for rizin with decompiler plug point
+checksec                    # NX/RELRO/canary/PIE mitigation table per binary
+imhex                       # Pattern-language hex editor for structured format triage
+python3-capstone            # Multi-arch disassembly framework bindings
+python3-unicorn             # CPU emulation framework bindings (x86, ARM, ...)
+yara                        # Pattern-rule classification of files and memory
+python3-yara                # YARA Python bindings for scripted sweeps
+java-25-openjdk-devel       # JDK 25: required by Ghidra 12.2 (community tier); runs jadx/apktool/cfr
+
+# --- Maldoc, Metadata & Artifacts ---
+python3-oletools            # olevba/oleid VBA macro extraction and analysis
+qpdf                        # PDF structural inspect/decrypt/normalize
+poppler-utils               # pdftotext/pdfimages/pdfinfo/pdfdetach
+mat2                        # Metadata scrubber and inspector
+libpst                      # readpst: Outlook PST/OST to mbox/EML

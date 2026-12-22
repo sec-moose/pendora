@@ -34,6 +34,11 @@ Tracking upcoming features, tool expansions, bugfixes, and environment enhanceme
 
 ## 🛠️ Tooling & Upstream Additions
 
+- [x] **Forensics/RE Batch + Community Tier** *(executed 2026-12-22 from the 2026-12 proposal, `/home/moses/share/pendora-forensics-proposal.md`)*:
+  - 22 RPM tools appended to `pkg-lists/30-forensics.list` (Steganography & Media Triage, RE & Binary Analysis, Maldoc/Metadata/Artifacts) — all live-verified against Fedora 45 repos via `dnf repoquery`.
+  - New opt-in `community-lists/forensics-community.list` + `install.sh --community`: `gem:zsteg` (rubygems sha256 recorded) and `zip:ghidra` 12.2 (release asset + pinned sha256, hard-error on mismatch). Directory sits outside `pkg-lists/`, so `--basic`/`--sway`/`--server`/`--all` can never trigger it.
+  - Remaining proposal candidates (dropped for now, revisit later): disk-image/evidence tools (ewftools, qemu-img, guestfs-tools, bpftrace), mobile (android-tools), plaso/volatility3/chainsaw DFIR stack, jadx/apktool/ropper/one_gadget, networkminer.
+
 - [ ] **Noctalia Greeter — Official Fedora Packaging Watch**:
   - `--server` builds noctalia-greeter from the pinned upstream tag (`GREETER_TAG` in `install.sh`, currently `v1.7.0`) because it is not yet in the official Fedora repositories. When an official `noctalia-greeter` package lands: add it to `pkg-lists/70-sway.list`, delete `install_noctalia_greeter` and its build-dependency block, and keep only the greetd configuration.
   - Source: [https://github.com/noctalia-dev/noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter)
@@ -48,8 +53,7 @@ Tracking upcoming features, tool expansions, bugfixes, and environment enhanceme
   - Automatic Active Directory machine account authentication coercion utility (`pipx` — PyPI package `coercer`).
   - Source: [https://github.com/p0dalirius/coercer](https://github.com/p0dalirius/coercer)
 - [x] **Go Toolchain**: Added `golang` to `pkg-lists/00-base.list` ("Runtimes, Compilers & Build Tools") — required by the `kerbrute` upstream installer (`go install` build).
-- [ ] **Language Toolchain Gaps**:
-  - Decide whether Java / Node.js are in scope for offensive tooling before adding.
+- [x] **Java Toolchain (JDK 25)**: Decided — added `java-25-openjdk-devel` to `pkg-lists/30-forensics.list`. Ghidra 12.2 (community tier) requires JDK 25; it also runs jadx/apktool/cfr.
 - [ ] **Oh My Pi (omp)**:
   - Terminal AI coding agent with IDE tooling and shell integration.
   - Install via installer-script style in `upstreams/install-upstreams.sh` (precedent: SysReptor remote installer, devtunnel binary).
