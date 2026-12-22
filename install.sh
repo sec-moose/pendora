@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LISTS_DIR="${SCRIPT_DIR}/pkg-lists"
 PIPX_DIR="${SCRIPT_DIR}/pipx-lists"
 UPSTREAMS_SCRIPT="${SCRIPT_DIR}/upstreams/install-upstreams.sh"
+COMMUNITY_DIR="${SCRIPT_DIR}/community-lists"
 
 DRY_RUN=false
 ASSUME_YES=""
@@ -26,6 +27,7 @@ INSTALL_DOCKER_CONTAINERS=false
 SET_HOSTNAME=false
 RUN_ALL=false
 RUN_BASIC=false
+RUN_COMMUNITY=false
 SERVER_MODE=false
 GREETER_TAG="v1.7.0"      # noctalia-greeter upstream pin (not yet in official Fedora repos)
 GREETER_COMMIT="af0bf4b1e1c40738db917b04c9c0563b4f718953"  # verified v1.7.0 commit — build refuses re-pointed tags (audit M1)
@@ -66,6 +68,7 @@ ${BOLD}Options:${NC}
   -h, --help               Show this help message and exit
   -l, --list               Display available categories and package counts
   -d, --dry-run            Simulate execution; print commands without installing
+      --community          Opt-in community tier from community-lists/ (currently: zsteg, Ghidra); NEVER triggered by --basic/--sway/--server/--all
   -y, --yes                Pass -y to dnf / assume yes for prompts
   -c, --category <name>    Install specific category (e.g. -c 10-networking -c 30-forensics)
   -f, --file <file>        Install packages from a specific file
@@ -157,7 +160,18 @@ list_categories() {
     done
     echo
 
-    echo -e "${BOLD}3. Standalone Upstream Installers (upstreams/):${NC}"
+    echo -e "${BOLD}3. Community Opt-in Lists (community-lists/, --community):${NC}"
+    echo "----------------------------------------------------"
+    local cfile cname ccount
+    for cfile in "${COMMUNITY_DIR}"/*.list; do
+        [ -f "$cfile" ] || continue
+        cname="$(basename "$cfile")"
+        ccount="$(parse_package_file "$cfile" | wc -l)"
+        printf "%-30s %d tools\n" "$cname" "$ccount"
+    done
+    echo
+
+    echo -e "${BOLD}4. Standalone Upstream Installers (upstreams/):${NC}"
     echo "----------------------------------------------------"
     echo "  - metasploit   (Rapid7 Omnibus Installer)"
     echo "  - burpsuite    (PortSwigger Linux Installer)"
@@ -175,6 +189,143 @@ list_categories() {
     echo "  - devtunnel    (Microsoft Dev Tunnels CLI for secure port forwarding)"
     echo "  - responder    (Responder LLMNR/NBT-NS/mDNS poisoner in /opt/responder)"
     echo "----------------------------------------------------"
+}
+
+install_community() {
+    echo
+    echo -e "${BOLD}Installing Community Opt-in Tools${NC}"
+    echo "===================================================="
+
+    # Guard: toolchain required by community manifests ('gem' is provided by
+    # the rubygems package — no Fedora package is literally named 'gem')
+    local need pkg
+    for need in gem pipx curl unzip; do
+        command -v "$need" &>/dev/null && continue
+        case "$need" in
+            gem) pkg="rubygems" ;;
+            *)   pkg="$need" ;;
+        esac
+        if [ "$DRY_RUN" = true ]; then
+            echo "  [DRY-RUN] sudo dnf install -y $pkg"
+        else
+            log_info "'$need' not found — installing $pkg via dnf..."
+            sudo dnf install -y "$pkg" || { log_error "community tier requires '$need' (package: $pkg)"; return 1; }
+        fi
+    done
+
+    local f line type rest name url sha tmp
+    for f in "${COMMUNITY_DIR}"/*.list; do
+        [ -e "$f" ] || continue
+        log_info "Reading: $(basename "$f")"
+        while IFS= read -r line; do
+            line="${line%%#*}"
+            line="$(printf '%s' "$line" | awk '{$1=$1};1')"
+            [ -z "$line" ] && continue
+            type="${line%%:*}"
+            rest="${line#*:}"
+            case "$type" in
+                gem)
+                    if [ "$DRY_RUN" = true ]; then
+                        echo "  [DRY-RUN] sudo gem install $rest"
+                    else
+                        log_info "Installing rubygem: $rest"
+                        sudo gem install $rest || log_error "gem install failed: $rest"
+                    fi
+                    ;;
+                pipx)
+                    # pipx must run as the standard user, never root (same rule
+                    # as run_pipx_install)
+                    local trunner=() tuid_home
+                    if [ -n "${SUDO_USER:-}" ] && [ "$EUID" -eq 0 ]; then
+                        tuid_home="$(getent passwd "$SUDO_USER" 2>/dev/null | cut -d: -f6)"
+                        [ -z "$tuid_home" ] && tuid_home="$HOME"
+                        trunner=(sudo -u "$SUDO_USER" env HOME="$tuid_home" USER="$SUDO_USER")
+                    fi
+                    if [ "$DRY_RUN" = true ]; then
+                        echo "  [DRY-RUN] ${trunner[*]} pipx install \"$rest\""
+                    else
+                        log_info "Installing pipx tool: $rest"
+                        "${trunner[@]}" pipx install "$rest" || log_error "pipx install failed: $rest"
+                    fi
+                    ;;
+                binary|jar|zip)
+                    IFS='|' read -r name url sha <<<"$rest"
+                    if [ -z "$name" ] || [ -z "$url" ] || [ -z "$sha" ]; then
+                        log_error "Malformed manifest line (expected type:name|url|sha256): $line"
+                        continue
+                    fi
+                    if [ "$sha" = "pin-at-exec" ]; then
+                        log_error "UNPINNED entry '$name' — refusing unverified install. Pin the sha256 in the manifest first."
+                        continue
+                    fi
+                    tmp="$(mktemp)"
+                    if [ "$DRY_RUN" = true ]; then
+                        echo "  [DRY-RUN] curl -fL -o <tmp> $url"
+                        echo "  [DRY-RUN] echo \"$sha  <tmp>\" | sha256sum -c -"
+                        rm -f "$tmp"
+                        continue
+                    fi
+                    if ! curl -fL --retry 3 -o "$tmp" "$url"; then
+                        log_error "Download failed: $name ($url)"
+                        rm -f "$tmp"
+                        continue
+                    fi
+                    if ! echo "$sha  $tmp" | sha256sum -c - >/dev/null 2>&1; then
+                        log_error "Checksum mismatch: $name — expected $sha"
+                        rm -f "$tmp"
+                        continue
+                    fi
+                    case "$type" in
+                        binary)
+                            case "${url##*.}" in
+                                deb)
+                                    log_info "Installing .deb payload: $name"
+                                    local debdir
+                                    debdir="$(mktemp -d)"
+                                    (cd "$debdir" && ar x "$tmp" && tar -xf data.tar.* -C /usr/local)
+                                    rm -rf "$debdir"
+                                    ;;
+                                tar\.gz|tgz)
+                                    mkdir -p /opt && tar -xzf "$tmp" -C /opt
+                                    ;;
+                                *)
+                                    install -m 0755 "$tmp" "/usr/local/bin/$name"
+                                    ;;
+                            esac
+                            ;;
+                        jar)
+                            install -m 0644 "$tmp" "/usr/local/lib/${name}.jar"
+                            printf '#!/bin/sh\nexec java -jar /usr/local/lib/%s.jar "$@"\n' "$name" > "/usr/local/bin/$name"
+                            chmod 0755 "/usr/local/bin/$name"
+                            ;;
+                        zip)
+                            local zdest="/opt/${name}_${sha:0:8}"
+                            mkdir -p "$zdest"
+                            unzip -o "$tmp" -d "$zdest" >/dev/null
+                            case "$name" in
+                                ghidra)
+                                    ln -sf "$zdest"/ghidra_*/support/ghidraRun /usr/local/bin/ghidra
+                                    ln -sf "$zdest"/ghidra_*/support/analyzeHeadless /usr/local/bin/analyzeHeadless
+                                    ;;
+                                jadx)
+                                    ln -sf "$zdest"/bin/jadx /usr/local/bin/jadx
+                                    ln -sf "$zdest"/bin/jadx-gui /usr/local/bin/jadx-gui
+                                    ;;
+                                *)
+                                    log_warn "No symlink map for '$name' — binary stays under $zdest"
+                                    ;;
+                            esac
+                            ;;
+                    esac
+                    rm -f "$tmp"
+                    log_success "Community tool installed: $name"
+                    ;;
+                *)
+                    log_error "Unknown community line type '$type': $line"
+                    ;;
+            esac
+        done < "$f"
+    done
 }
 
 run_pipx_install() {
@@ -511,16 +662,49 @@ stow_module() {
 ensure_hack_nerd_font() {
     local font_dir="/usr/local/share/fonts/HackNerdFont"
     if [ ! -d "$font_dir" ] || [ -z "$(ls -A "$font_dir" 2>/dev/null)" ]; then
+        # SEC-03: pinned release URL + sha256 verification, no stream-to-root pipe.
+        local font_url="https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/Hack.tar.xz"
+        local expected_hash="cdd389472e10e2261520140ff1b382b4f8a226af5fd0b2735b975d31151d9c3c"
         if [ "$DRY_RUN" = true ]; then
-            echo "  [DRY-RUN] Install Hack Nerd Font to $font_dir"
+            echo "  [DRY-RUN] Download Hack Nerd Font from $font_url"
+            echo "  [DRY-RUN] Verify sha256: $expected_hash"
+            echo "  [DRY-RUN] Extract to $font_dir and run: sudo fc-cache -f"
             return 0
         fi
-        log_info "Hack Nerd Font not found. Installing from upstream release..."
-        local font_url="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Hack.tar.xz"
+        local manifest="${SCRIPT_DIR}/upstreams/checksums.sha256"
+        if [ -f "$manifest" ]; then
+            local manifest_hash
+            manifest_hash="$(awk -v name="Hack.tar.xz" '!/^#/ && $2 == name {print $1}' "$manifest" 2>/dev/null || true)"
+            if [ -n "$manifest_hash" ]; then
+                expected_hash="$manifest_hash"
+            fi
+        else
+            log_warn "Checksum manifest not found at $manifest; skipping Hack Nerd Font install."
+            return 0
+        fi
+        log_info "Hack Nerd Font not found. Installing from pinned upstream release..."
+        local tmp_dir
+        tmp_dir="$(mktemp -d -m 0700)" || { log_error "Failed to create temp dir for font download."; return 1; }
+        local tmp_file="${tmp_dir}/Hack.tar.xz"
+        if ! curl -fsSL "$font_url" -o "$tmp_file"; then
+            log_error "Failed to download Hack Nerd Font from $font_url"
+            rm -rf "$tmp_dir"
+            return 1
+        fi
+        if ! printf '%s  %s\n' "$expected_hash" "$tmp_file" | sha256sum -c --status; then
+            log_error "Checksum mismatch for Hack Nerd Font archive; refusing to install."
+            rm -rf "$tmp_dir"
+            return 1
+        fi
         sudo mkdir -p "$font_dir"
-        curl -fsSL "$font_url" | sudo tar -xJ -C "$font_dir" 2>/dev/null || true
-        sudo fc-cache -f 2>/dev/null || true
-        log_success "Hack Nerd Font installed to $font_dir"
+        if ! sudo tar -xJf "$tmp_file" -C "$font_dir"; then
+            log_error "Failed to extract Hack Nerd Font to $font_dir"
+            rm -rf "$tmp_dir"
+            return 1
+        fi
+        rm -rf "$tmp_dir"
+        sudo fc-cache -f
+        log_success "Hack Nerd Font installed to $font_dir (sha256 verified)."
     fi
 }
 
@@ -1137,6 +1321,10 @@ while [[ $# -gt 0 ]]; do
             REBOOT=false
             shift
             ;;
+        --community)
+            RUN_COMMUNITY=true
+            shift
+            ;;
         -c|--category)
             if [ -z "${2:-}" ]; then
                 log_error "Option $1 requires an argument."
@@ -1268,7 +1456,7 @@ RUN_PACKAGES=false
 
 if [ "$RUN_ALL" = true ] || [ "$RUN_BASIC" = true ] || [ ${#SELECTED_CATEGORIES[@]} -gt 0 ] || [ ${#CUSTOM_FILES[@]} -gt 0 ] || [ "$INSTALL_SWAY" = true ] || [ "$INSTALL_DOCKER_CONTAINERS" = true ]; then
     RUN_PACKAGES=true
-elif [ "$INSTALL_PIPX" = false ] && [ "$INSTALL_UPSTREAMS" = false ] && [ "$INSTALL_ZSH" = false ] && [ "$INSTALL_ALACRITTY" = false ] && [ "$INSTALL_NVIM" = false ] && [ "$INSTALL_WALLPAPER" = false ] && [ "$INSTALL_DOCKER_CONTAINERS" = false ] && [ "$SET_HOSTNAME" = false ]; then
+elif [ "$RUN_COMMUNITY" = false ] && [ "$INSTALL_PIPX" = false ] && [ "$INSTALL_UPSTREAMS" = false ] && [ "$INSTALL_ZSH" = false ] && [ "$INSTALL_ALACRITTY" = false ] && [ "$INSTALL_NVIM" = false ] && [ "$INSTALL_WALLPAPER" = false ] && [ "$INSTALL_DOCKER_CONTAINERS" = false ] && [ "$SET_HOSTNAME" = false ]; then
     # Default invocation with no flags: install native packages (00-60)
     RUN_PACKAGES=true
 fi
@@ -1415,6 +1603,11 @@ if [ "$INSTALL_UPSTREAMS" = true ]; then
     run_upstreams_install
 fi
 
+# Run Community opt-in section if requested (standalone flag; never set by profiles)
+if [ "$RUN_COMMUNITY" = true ]; then
+    install_community
+fi
+
 # Deploy Zsh configuration if requested
 if [ "$INSTALL_ZSH" = true ]; then
     deploy_zsh_config
@@ -1483,7 +1676,12 @@ if [ "$SERVER_MODE" = true ]; then
 fi
 
 # Do not prompt for reboot if only wallpaper & profile logo was deployed
-if [ "$INSTALL_WALLPAPER" = true ] && [ "$RUN_ALL" = false ] && [ "$RUN_BASIC" = false ] && [ "$RUN_PACKAGES" = false ] && [ "$INSTALL_PIPX" = false ] && [ "$INSTALL_UPSTREAMS" = false ] && [ "$INSTALL_ZSH" = false ] && [ "$INSTALL_SWAY" = false ] && [ "$INSTALL_ALACRITTY" = false ] && [ "$INSTALL_NVIM" = false ] && [ "$INSTALL_DOCKER_CONTAINERS" = false ] && [ "$INSTALL_FASTFETCH" = false ] && [ "$SET_HOSTNAME" = false ]; then
+if [ "$INSTALL_WALLPAPER" = true ] && [ "$RUN_ALL" = false ] && [ "$RUN_BASIC" = false ] && [ "$RUN_PACKAGES" = false ] && [ "$INSTALL_PIPX" = false ] && [ "$INSTALL_UPSTREAMS" = false ] && [ "$RUN_COMMUNITY" = false ] && [ "$INSTALL_ZSH" = false ] && [ "$INSTALL_SWAY" = false ] && [ "$INSTALL_ALACRITTY" = false ] && [ "$INSTALL_NVIM" = false ] && [ "$INSTALL_DOCKER_CONTAINERS" = false ] && [ "$INSTALL_FASTFETCH" = false ] && [ "$SET_HOSTNAME" = false ]; then
+    REBOOT=false
+fi
+
+# Community-only runs deploy no shell/session state — no reboot needed
+if [ "$RUN_COMMUNITY" = true ] && [ "$RUN_PACKAGES" = false ] && [ "$INSTALL_WALLPAPER" = false ] && [ "$INSTALL_PIPX" = false ] && [ "$INSTALL_UPSTREAMS" = false ] && [ "$INSTALL_ZSH" = false ] && [ "$INSTALL_SWAY" = false ] && [ "$INSTALL_ALACRITTY" = false ] && [ "$INSTALL_NVIM" = false ] && [ "$INSTALL_DOCKER_CONTAINERS" = false ] && [ "$INSTALL_FASTFETCH" = false ] && [ "$SET_HOSTNAME" = false ]; then
     REBOOT=false
 fi
 

@@ -7,9 +7,10 @@ Tracking upcoming features, tool expansions, bugfixes, and environment enhanceme
 ## 🐛 Bugfixes & Active Investigations
 
 - [x] **Sway VM Display Auto-Rescaling**:
-  - Resolved (investigation): with the `output * resolution 1920x1080` pin in `sway/.config/sway/config` commented out, Sway adopts the QEMU/SPICE viewer window size at session start (virtio-gpu). History: the first attempt (`7a77b8c`) was reverted to fixed 1080p (`a73643d`) over the 1024×768 fallback this unpins.
+  - Resolved (investigation): Sway adopts the QEMU/SPICE viewer window size at session start (virtio-gpu); the `output * resolution` pin in `sway/.config/sway/config` (now `3440x1440`) forces a deterministic boot mode instead. History: the first attempt (`7a77b8c`) was reverted to fixed 1080p (`a73643d`) over the 1024×768 fallback this unpins; the 1080p pin was later re-established as the VM standard and raised to 3440×1440.
   - Limitation (by design of virtio-gpu without blob): live resize does NOT propagate — the guest reads the mode only at display-pipeline start, so later host window resizes are ignored.
-  - Follow-up (hypervisor-side): enable `blob='true'` on the virtio video model (QEMU ≥ 6.1) for true dynamic scanout; a `<resolution x='1920' y='1080'/>` subelement additionally pins the boot mode to counter the 1024×768 fallback. Guest config stays unpinned.
+  - Boot mode (hypervisor-side, required for ultrawide): the virtio-gpu EDID advertises no ultrawide modes, so the pin needs `<resolution x='3440' y='1440'/>` on the virtio `<model>` in the domain XML (libvirt ≥ 5.9.0) to make 3440×1440 deterministic.
+  - Live resize (hypervisor-side, optional): enable `blob='on'` on the virtio video model (libvirt ≥ 9.2.0, QEMU ≥ 6.1) for true dynamic scanout.
 - [x] **SPICE Clipboard Bridge & User-Session De-duplication**:
   - Resolved: `sway/.config/sway/config` no longer `exec`s the bridge; the systemd user unit is the single lifecycle mechanism, enabled bus-free via `sway-session.target.wants` at install time (headless-safe) and started by `sway-session.target` on login. The script-level `flock` singleton remains as a belt-and-suspenders guard.
 
@@ -33,6 +34,11 @@ Tracking upcoming features, tool expansions, bugfixes, and environment enhanceme
 
 ## 🛠️ Tooling & Upstream Additions
 
+- [x] **Forensics/RE Batch + Community Tier** *(executed 2026-12-22 from the 2026-12 proposal, `/home/moses/share/pendora-forensics-proposal.md`)*:
+  - 22 RPM tools appended to `pkg-lists/30-forensics.list` (Steganography & Media Triage, RE & Binary Analysis, Maldoc/Metadata/Artifacts) — all live-verified against Fedora 45 repos via `dnf repoquery`.
+  - New opt-in `community-lists/forensics-community.list` + `install.sh --community`: `gem:zsteg` (rubygems sha256 recorded) and `zip:ghidra` 12.2 (release asset + pinned sha256, hard-error on mismatch). Directory sits outside `pkg-lists/`, so `--basic`/`--sway`/`--server`/`--all` can never trigger it.
+  - Remaining proposal candidates (dropped for now, revisit later): disk-image/evidence tools (ewftools, qemu-img, guestfs-tools, bpftrace), mobile (android-tools), plaso/volatility3/chainsaw DFIR stack, jadx/apktool/ropper/one_gadget, networkminer.
+
 - [ ] **Noctalia Greeter — Official Fedora Packaging Watch**:
   - `--server` builds noctalia-greeter from the pinned upstream tag (`GREETER_TAG` in `install.sh`, currently `v1.7.0`) because it is not yet in the official Fedora repositories. When an official `noctalia-greeter` package lands: add it to `pkg-lists/70-sway.list`, delete `install_noctalia_greeter` and its build-dependency block, and keep only the greetd configuration.
   - Source: [https://github.com/noctalia-dev/noctalia-greeter](https://github.com/noctalia-dev/noctalia-greeter)
@@ -47,8 +53,7 @@ Tracking upcoming features, tool expansions, bugfixes, and environment enhanceme
   - Automatic Active Directory machine account authentication coercion utility (`pipx` — PyPI package `coercer`).
   - Source: [https://github.com/p0dalirius/coercer](https://github.com/p0dalirius/coercer)
 - [x] **Go Toolchain**: Added `golang` to `pkg-lists/00-base.list` ("Runtimes, Compilers & Build Tools") — required by the `kerbrute` upstream installer (`go install` build).
-- [ ] **Language Toolchain Gaps**:
-  - Decide whether Java / Node.js are in scope for offensive tooling before adding.
+- [x] **Java Toolchain (JDK 25)**: Decided — added `java-25-openjdk-devel` to `pkg-lists/30-forensics.list`. Ghidra 12.2 (community tier) requires JDK 25; it also runs jadx/apktool/cfr.
 - [ ] **Oh My Pi (omp)**:
   - Terminal AI coding agent with IDE tooling and shell integration.
   - Install via installer-script style in `upstreams/install-upstreams.sh` (precedent: SysReptor remote installer, devtunnel binary).
