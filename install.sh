@@ -282,34 +282,37 @@ install_community() {
                                     log_info "Installing .deb payload: $name"
                                     local debdir
                                     debdir="$(mktemp -d)"
-                                    (cd "$debdir" && ar x "$tmp" && tar -xf data.tar.* -C /usr/local)
+                                    (cd "$debdir" && ar x "$tmp" && sudo tar -xf data.tar.* -C /usr/local)
                                     rm -rf "$debdir"
                                     ;;
                                 tar\.gz|tgz)
-                                    mkdir -p /opt && tar -xzf "$tmp" -C /opt
+                                    sudo mkdir -p /opt && sudo tar -xzf "$tmp" -C /opt
                                     ;;
                                 *)
-                                    install -m 0755 "$tmp" "/usr/local/bin/$name"
+                                    sudo install -m 0755 "$tmp" "/usr/local/bin/$name"
                                     ;;
                             esac
                             ;;
                         jar)
-                            install -m 0644 "$tmp" "/usr/local/lib/${name}.jar"
-                            printf '#!/bin/sh\nexec java -jar /usr/local/lib/%s.jar "$@"\n' "$name" > "/usr/local/bin/$name"
-                            chmod 0755 "/usr/local/bin/$name"
+                            sudo install -m 0644 "$tmp" "/usr/local/lib/${name}.jar"
+                            local wj
+                            wj="$(mktemp)"
+                            printf '#!/bin/sh\nexec java -jar /usr/local/lib/%s.jar "$@"\n' "$name" > "$wj"
+                            sudo install -m 0755 "$wj" "/usr/local/bin/$name"
+                            rm -f "$wj"
                             ;;
                         zip)
                             local zdest="/opt/${name}_${sha:0:8}"
-                            mkdir -p "$zdest"
-                            unzip -o "$tmp" -d "$zdest" >/dev/null
+                            sudo mkdir -p "$zdest"
+                            sudo unzip -o "$tmp" -d "$zdest" >/dev/null
                             case "$name" in
                                 ghidra)
-                                    ln -sf "$zdest"/ghidra_*/support/ghidraRun /usr/local/bin/ghidra
-                                    ln -sf "$zdest"/ghidra_*/support/analyzeHeadless /usr/local/bin/analyzeHeadless
+                                    sudo ln -sf "$zdest"/ghidra_*/support/ghidraRun /usr/local/bin/ghidra
+                                    sudo ln -sf "$zdest"/ghidra_*/support/analyzeHeadless /usr/local/bin/analyzeHeadless
                                     ;;
                                 jadx)
-                                    ln -sf "$zdest"/bin/jadx /usr/local/bin/jadx
-                                    ln -sf "$zdest"/bin/jadx-gui /usr/local/bin/jadx-gui
+                                    sudo ln -sf "$zdest"/bin/jadx /usr/local/bin/jadx
+                                    sudo ln -sf "$zdest"/bin/jadx-gui /usr/local/bin/jadx-gui
                                     ;;
                                 *)
                                     log_warn "No symlink map for '$name' — binary stays under $zdest"
