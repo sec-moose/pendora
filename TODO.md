@@ -33,8 +33,8 @@ Tracking upcoming features, tool expansions, bugfixes, and environment enhanceme
 ---
 
 ## 🛠️ Tooling & Upstream Additions
-
-- [x] **Forensics/RE Batch + Community Tier** *(executed 2026-12-22 from the 2026-12 proposal, `/home/moses/share/pendora-forensics-proposal.md`)*:
+ 
+- [x] **Forensics/RE Batch + Community Tier** :
   - 22 RPM tools appended to `pkg-lists/30-forensics.list` (Steganography & Media Triage, RE & Binary Analysis, Maldoc/Metadata/Artifacts) — all live-verified against Fedora 45 repos via `dnf repoquery`.
   - New opt-in `community-lists/forensics-community.list` + `install.sh --community`: `gem:zsteg`. `zip:ghidra` was added then **dropped** after live testing — blank UI on Sway VMs without GPU acceleration (Java Swing rendering; not fixable in Pendora); revisit only with GPU-accelerated VMs or an X11 desktop. Directory sits outside `pkg-lists/`, so `--basic`/`--sway`/`--server`/`--all` can never trigger it.
   - Remaining proposal candidates (dropped for now, revisit later): ghidra, disk-image/evidence tools (ewftools, qemu-img, guestfs-tools, bpftrace), mobile (android-tools), plaso/volatility3/chainsaw DFIR stack, jadx/apktool/ropper/one_gadget, networkminer.
